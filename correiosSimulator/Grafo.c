@@ -7,7 +7,7 @@
 struct grafo {
   int eh_ponderado; // 0 indica que não é ponderado/valorado, e 1 indica que é
   int nro_vertices; // Número de vértices do grafo
-  int grau_max; // Número máximo de conexões entre vértices, tamanho das listas
+  int grau_max;  // Número máximo de conexões entre vértices, tamanho das listas
   int **arestas; // Matriz para registrar os relacionamentos entre vértices, ou
                  // seja as arestas do grafo
   float **pesos; // Matriz para registrar o peso de cada aresta, se o grafo for
@@ -295,5 +295,50 @@ void buscaLargura_Grafo(Grafo *gr, int ini, int *visitado, int chave) {
 
   if (!encontrou) {
     printf("\nChave %d procurada, nao encontra-se no grafo!\n", chave);
+  }
+}
+
+// Árvore Geradora Mínima - Algoritmo de Prim
+// Fonte: BACKES, André. Estrutura de Dados Descomplicada em Linguagem C.
+// 1. ed. Rio de Janeiro: LTC, 2016. Capítulo 11 (Grafos), algoritmoPRIM_Grafo.
+// https://app.minhabiblioteca.com.br/reader/books/9788521638315
+// A partir do vértice orig, a cada passo escolhe a aresta de menor peso que
+// liga um vértice já na árvore (pai != -1) a um vértice fora dela (pai == -1).
+// Ao final, pai[v] guarda o vértice ao qual v está ligado na árvore
+// (pai[orig] == orig).
+void arvoreGeradoraMinima_Grafo(Grafo *gr, int orig, int *pai) {
+  int i, j, dest = -1, NV, primeiro;
+  double menorPeso = 0;
+  NV = gr->nro_vertices;
+  for (i = 0; i < NV; i++)
+    pai[i] = -1; // sem pai
+
+  pai[orig] = orig;
+  while (1) {
+    primeiro = 1;
+    for (i = 0; i < NV; i++) {                // percorre todos os vértices
+      if (pai[i] != -1) {                     // achou vértice já na árvore
+        for (j = 0; j < gr->grau[i]; j++) {   // percorre os vizinhos dele
+          if (pai[gr->arestas[i][j]] == -1) { // vizinho fora da árvore
+            if (primeiro) {                   // primeira aresta candidata
+              menorPeso = gr->pesos[i][j];
+              orig = i;
+              dest = gr->arestas[i][j];
+              primeiro = 0;
+            } else {
+              if (menorPeso > gr->pesos[i][j]) { // aresta de menor peso
+                menorPeso = gr->pesos[i][j];
+                orig = i;
+                dest = gr->arestas[i][j];
+              }
+            }
+          }
+        }
+      }
+    }
+    if (primeiro == 1) // nenhuma aresta nova: todos os vértices na árvore
+      break;
+
+    pai[dest] = orig;
   }
 }

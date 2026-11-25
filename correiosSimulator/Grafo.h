@@ -11,3 +11,4 @@ void buscaLargura_Grafo(Grafo *gr, int ini, int *visitado, int chave);
 void menorCaminho_Grafo(Grafo *gr, int ini, int *antecessor, float *distancia,
                         int chave);
 void imprime_Grafo(Grafo *gr);
+void arvoreGeradoraMinima_Grafo(Grafo *gr, int orig, int *pai);
