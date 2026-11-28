@@ -162,22 +162,33 @@ Aparece a mensagem **"Seu caminhão ficou sem combustível. Fim de jogo!"** e o 
 A cada turno aparece o status e depois o menu:
 
 ```
-DIA 3 | Combustivel: 27.0 | Local: Ponta Grossa | Malha: ativa
+DIA 2 | Combustivel: 62.0 | Local: Agencia | Malha: inativa
 Encomendas hoje:
-  1) Cascavel  - frete 12.0 - pendente
-  2) Toledo    - frete  9.0 - entregue
-  3) Cascavel  - frete 12.0 - pendente
+  1) Ponta Grossa       - frete   1.5 - pendente
+  2) Cascavel           - frete  13.5 - pendente
+  3) Cascavel           - frete  13.5 - pendente
 
-1 - Ver mapa
-2 - Viajar
-3 - Entregar
-4 - Rastrear encomenda        (busca em largura)
-5 - Planejar malha economica  (Prim, custa 5)
-6 - Regras
-0 - Sair
+1. ver mapa
+2. viajar
+3. entregar
+4. rastrear encomenda (busca em largura)
+5. planejar malha economica (Prim, custa 5)
+6. regras
+0. sair
+opcao:
 ```
 
-- **1 – Ver mapa:** mostra cada cidade, com o nome, e as estradas que saem dela, com o peso do dia. Se a malha estiver ativa, marca as estradas que fazem parte dela.
+O menu segue o padrão dos outros projetos do repositório (`1.`, `2.`, … em minúsculas, `scanf` seguido de `setbuf(stdin, NULL)`). A situação de cada encomenda aparece como `pendente`, `entregue` ou `ausente (volta amanha)`.
+
+- **2 – Viajar:** lista as estradas que saem da cidade atual com o número da cidade e o custo (`imprimeVizinhos_Grafo`), marcando com `*malha` as que têm desconto. O jogador digita o número da cidade.
+- **4 – Rastrear:** pede o número da encomenda (o da lista) e mostra, por exemplo: `Agencia -> Curitiba -> Londrina`, `2 parada(s), custo 11.0 (sem desconto da malha)`.
+
+- **1 – Ver mapa:** chama `imprime_Grafo(gr, nomes, pai)`. Mostra cada cidade, com o nome, e as estradas que saem dela, com o peso do dia. Se a malha estiver ativa, marca com `*` as estradas que fazem parte dela. Sem malha, a chamada passa `NULL` no lugar de `pai`:
+  ```
+  .Agencia, vinculado a: Ponta Grossa(Peso 7.00)*, Cascavel(Peso 10.00),
+  .Ponta Grossa, vinculado a: Agencia(Peso 7.00)*, Cascavel(Peso 6.00), Londrina(Peso 3.00)*,
+  * = estrada da malha economica
+  ```
 - **6 – Regras:** mostra um resumo destas regras no console.
 - Os combustíveis e fretes são `float`, porque os pesos da base são `float` e o desconto da malha gera meios. Eles aparecem com 1 casa decimal.
 
@@ -186,23 +197,30 @@ Encomendas hoje:
 ## 13. Implementação
 
 ### Regras do repositório (`AGENTS.md`)
-- **Preservar a base** da professora (`Grafo.c` / `Grafo.h`, código do André Backes). As funções existentes **não são alteradas**: `cria_Grafo`, `libera_Grafo`, `insereAresta`, `removeAresta`, `buscaProfundidade_Grafo`, `buscaLargura_Grafo`, `menorCaminho_Grafo`, `imprime_Grafo`.
+- **Preservar a base** da professora (`Grafo.c` / `Grafo.h`, código do André Backes). As funções existentes **não são alteradas**: `cria_Grafo`, `libera_Grafo`, `insereAresta`, `removeAresta`, `buscaProfundidade_Grafo`, `buscaLargura_Grafo`, `menorCaminho_Grafo`.
+- **Exceção: `imprime_Grafo`** foi ajustada em vez de criar uma função nova de impressão. Ela passou a receber `nomes` (nome de cada cidade) e `pai` (resultado do Prim, para marcar a malha com `*`). Com `imprime_Grafo(gr, NULL, NULL)` a saída é **igual à original**, com números no lugar dos nomes e sem marcação.
 - A `struct grafo` continua **só no `Grafo.c`**, e a `main` **não acessa** os campos internos.
 - A **lógica fica no TAD**. A `main` fica só com o estado do jogo, o menu e o `switch`, **sem funções auxiliares**.
 - Os arquivos originais estão em **Latin-1**, e é preciso **manter essa codificação** ao editar.
 
-### Funções novas no TAD (`Grafo.h`)
+### Funções novas e ajustadas no TAD (`Grafo.h`)
 ```c
+void  imprime_Grafo(Grafo *gr, char nomes[][20], int *pai);        // AJUSTADA: nomes e malha (NULL, NULL = original)
 float pesoAresta_Grafo(Grafo *gr, int orig, int dest);              // peso da estrada, -1 se nao existe
 void  geraMapa_Grafo(Grafo *gr, int extras);                       // mapa conexo aleatorio (secao 1)
 void  sorteiaPesos_Grafo(Grafo *gr);                               // transito do dia (secao 3)
-void  imprimeMapa_Grafo(Grafo *gr, char nomes[][20]);              // mapa com nomes das cidades
+float custoViagem_Grafo(Grafo *gr, int orig, int dest, int *pai);  // peso da estrada (metade se for da malha), -1 se nao existe
+float menorSaida_Grafo(Grafo *gr, int v, int *pai);                // estrada mais barata saindo de v (usada na derrota)
+void  imprimeVizinhos_Grafo(Grafo *gr, int v, char nomes[][20], int *pai); // opcoes do "viajar", com custo
 float rotaLargura_Grafo(Grafo *gr, int ini, int dest, int *ant);    // BFS: custo da rota de menos paradas, -1 se inalcancavel
+int   imprimeRota_Grafo(int ini, int dest, int *ant, char nomes[][20]); // imprime a rota da BFS, retorna nro de paradas
 void  arvoreGeradoraMinima_Grafo(Grafo *gr, int orig, int *pai);   // Prim (secao 7)
 ```
 
-- `rotaLargura_Grafo` é uma função **nova**, baseada na `buscaLargura_Grafo`. A original não serve como está: ela imprime a fila de debug, e o `visitado[]` dela guarda a ordem em que os vértices saem da fila, e não o número de paradas.
-- No Prim, a variável `dest` deve ser **inicializada** (ex.: `-1`) para evitar o aviso do `-Wall`.
+- Em todas as funções que recebem `pai`, passar `NULL` significa que a malha **não está ativa** (sem desconto e sem marcação).
+- `rotaLargura_Grafo` é uma função **nova**, baseada na `buscaLargura_Grafo`. A original não serve como está: ela imprime a fila de debug, e o `visitado[]` dela guarda a ordem em que os vértices saem da fila, e não o número de paradas. A nova usa uma fila simples (cada vértice entra uma vez só), para assim que chega ao destino e depois volta pelo `ant[]` somando os pesos.
+- `imprimeRota_Grafo` é recursiva: imprime primeiro o caminho até `ant[dest]` e depois o próprio `dest`, para a rota sair na ordem certa (origem → destino).
+- No Prim, a variável `dest` é **inicializada** com `-1` para evitar o aviso do `-Wall`.
 
 ### Estado do jogo na `main`
 | Variável | Uso |
@@ -215,8 +233,14 @@ void  arvoreGeradoraMinima_Grafo(Grafo *gr, int orig, int *pai);   // Prim (seca
 | `pai[]` | resultado do Prim (`malloc(n)`) |
 | `ant[]` | rota da BFS (`malloc(n)`) |
 | `destino[]`, `frete[]`, `situacao[]` | encomendas do dia (`MAX_ENCOMENDAS`); `situacao`: pendente / entregue / adiada |
+| `qtd` | quantidade de encomendas do dia |
+| `novoDia` | 1 quando o próximo turno deve montar um dia novo (trânsito, encomendas, frete) |
+| `fim` | 0 jogando, 1 vitória, 2 derrota, 3 saiu |
+| `diasCompletos` | dias terminados (para o resumo) |
 | `entregasTotal` | total de entregas feitas |
 | `nomes[12][20]` | nomes das cidades |
+
+Como a `main` não pode ter funções auxiliares, a montagem do dia fica dentro do próprio laço do menu: quando `novoDia == 1`, o início do laço sorteia o trânsito, coloca as adiadas no começo da lista, gera as novas e calcula os fretes. A conferência de fim do dia, vitória e derrota fica logo depois do `switch`.
 
 ### Compilação e testes
 - Compilar com `gcc -std=c99 -Wall -Wextra *.c -o correios`.
@@ -246,7 +270,7 @@ void  arvoreGeradoraMinima_Grafo(Grafo *gr, int orig, int *pai);   // Prim (seca
 
 | Dia | Tarefa |
 |---|---|
-| 1 | `pesoAresta_Grafo`, `geraMapa_Grafo`, `sorteiaPesos_Grafo`, `imprimeMapa_Grafo` + testar a geração do mapa |
+| 1 | `pesoAresta_Grafo`, `geraMapa_Grafo`, `sorteiaPesos_Grafo`, ajuste do `imprime_Grafo` + testar a geração do mapa |
 | 2 | `rotaLargura_Grafo` (BFS) |
 | 3 | `arvoreGeradoraMinima_Grafo` (Prim) + comentário com a fonte |
 | 4 | `main`: dificuldade, menu, viajar, entregar (10%), encomendas e frete |
