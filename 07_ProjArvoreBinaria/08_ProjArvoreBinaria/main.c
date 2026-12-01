@@ -1,39 +1,28 @@
+#include "ArvoreBinaria.h"
 #include <stdio.h>
 #include <stdlib.h>
-#include "ArvoreBinaria.h"
 
-int main(){
-    int N = 8, dados[8] = {50,100,30,20,40,45,35,37};
 
-    NoArvBin* raiz = cria_ArvBin();
+int main() {
+  int N = 7, dados[7] = {7, 342, 199, 201, 310, 258, 274};
 
-    int vazia = estaVazia_ArvBin(raiz);
-    printf("Arvore vazia? %d", vazia);
-    int i;
-    for(i=0; i < N; i++)
-        insere_ArvBin(raiz,dados[i]);
+  NoArvBin *raiz = cria_ArvBin();
 
-    vazia = estaVazia_ArvBin(raiz);
-    printf("\nArvore vazia? %d\n", vazia);
+  int vazia = estaVazia_ArvBin(raiz);
+  printf("Arvore vazia? %d", vazia);
+  int i;
+  for (i = 0; i < N; i++)
+    insere_ArvBin(raiz, dados[i]);
 
-    printf("Total nos: %d\n", totalNO_ArvBin(raiz));
+  // vazia = estaVazia_ArvBin(raiz);
+  // printf("\nArvore vazia? %d\n", vazia);
 
-    printf("Impressao de arvore binaria em preOrdem: \n");
-    preOrdem_ArvBin(raiz);
-    printf("\nImpressao de arvore binaria em posOrdem: \n");
-    posOrdem_ArvBin(raiz);
-    printf("\nImpressao de arvore binaria em Ordem: \n");
-    emOrdem_ArvBin(raiz);
+  // printf("Total nos: %d\n", totalNO_ArvBin(raiz));
 
-    printf("\nItem 30 esta na arvore? %d \n", consulta_ArvBin(raiz, 30));
+  // printf("Impressao de arvore binaria em preOrdem: \n");
+  printf(" achou %d", consulta_ArvBin(raiz, 274));
 
-    printf("\nRemocao de item 30: \n");
-    remove_ArvBin(raiz, 30);
-    printf("Total nos: %d\n", totalNO_ArvBin(raiz));
-    printf("\nImpressao de arvore binaria em Ordem: \n");
-    emOrdem_ArvBin(raiz);
+  libera_ArvBin(raiz);
 
-    libera_ArvBin(raiz);
-
-    return 0;
+  return 0;
 }
